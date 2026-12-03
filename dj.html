@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perfil de DJ · Your Virtual Manager</title>
+<meta name="description" content="Perfil de booking del DJ: música, redes, mix y fechas libres.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/panel.css?v=7">
+<link rel="stylesheet" href="/cuenta.css?v=7">
+<style>
+  .pub { max-width: 760px; margin: 0 auto; padding: 48px 0 64px; display: grid; gap: 24px; }
+  .pub__cab { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 40px 24px 32px;
+    background: radial-gradient(120% 80% at 50% 0%, rgb(90 185 252 / .16), transparent 62%), var(--surface-2); }
+  .pub__cab .foto-dj { width: 200px; height: 200px; }
+  .pub h1 { margin: 12px 0 0; font: 500 clamp(34px, 6vw, 52px)/1.05 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
+  .pub__meta { margin: 0; color: var(--muted); font-size: 16px; }
+  .pub__generos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+  .pub__generos span { padding: 6px 12px; border-radius: 99px; background: rgb(90 185 252 / .12); color: var(--accent); font-size: 14px; }
+  .pub__bio { margin: 0; font-size: 17px; line-height: 1.6; color: #c7ceda; white-space: pre-line; }
+  .pub__datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .dato { padding: 16px 18px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+  .dato b { font: 500 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .dato span { font-size: 16px; overflow-wrap: anywhere; }
+  .pub__acciones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .pub__acciones .btn { height: 48px; padding: 0 20px; }
+  .pub .redes-dj a { width: 48px; height: 48px; }
+  .pub .redes-dj .ico { width: 22px; height: 22px; }
+  .pub .redes-dj:empty { display: none; }
+  .pub__pie { text-align: center; }
+  .pub__vacio { text-align: center; padding: 80px 0; }
+  @media (max-width: 639px) { .pub { padding: 24px 0 48px; } .pub__cab .foto-dj { width: 160px; height: 160px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/index.html"><span class="mark" aria-hidden="true"></span>Your Virtual Manager</a>
+</header>
+<main>
+  <article class="pub" data-pub hidden>
+    <section class="panel pub__cab">
+      <div class="foto-dj">
+        <img alt="" data-foto hidden>
+        <span class="foto-dj__ini" data-iniciales aria-hidden="true"></span>
+      </div>
+      <h1 data-nombre></h1>
+      <p class="pub__meta" data-meta></p>
+      <div class="pub__generos" data-generos></div>
+      <div class="redes-dj" data-redes></div>
+    </section>
+    <p class="pub__bio" data-bio hidden></p>
+    <div class="pub__datos" data-datos></div>
+    <div class="pub__acciones" data-acciones></div>
+    <p class="t-small pub__pie">Perfil de booking hecho con Your Virtual Manager.</p>
+  </article>
+  <section class="pub__vacio" data-vacio hidden>
+    <h1>Este perfil no existe</h1>
+    <p class="t-small">Revisa el enlace o pídele al DJ que te lo mande otra vez.</p>
+  </section>
+</main>
+<script src="/i18n.js?v=4"></script>
+<script>
+I18N.poner(I18N.inicial()); // los clubs lo ven en el idioma de su navegador
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const url = (u) => /^https?:\/\//i.test(u || '') ? u : '';
+  const REDES = ['instagram', 'tiktok', 'soundcloud', 'mixcloud', 'spotify', 'youtube', 'beatport', 'ra', 'facebook', 'web'];
+  const NOMBRE = { instagram: 'Instagram', tiktok: 'TikTok', soundcloud: 'SoundCloud', mixcloud: 'Mixcloud', spotify: 'Spotify', youtube: 'YouTube', beatport: 'Beatport', ra: 'Resident Advisor', facebook: 'Facebook', web: 'Web' };
+  const slug = location.pathname.split('/').filter(Boolean)[1] || '';
+
+  fetch('/api/publico?dj=' + encodeURIComponent(slug)).then(r => r.ok ? r.json() : Promise.reject()).then(p => {
+    document.title = `${p.nombre} · DJ · Booking`;
+    $('[data-nombre]').textContent = p.nombre;
+    $('[data-meta]').textContent = [p.ciudad, p.bpm && `${p.bpm} BPM`].filter(Boolean).join(' · ');
+    $('[data-iniciales]').textContent = p.nombre.replace(/^dj\s+/i, '').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
+    if (p.foto) { const img = $('[data-foto]'); img.src = p.foto; img.alt = 'Foto de ' + p.nombre; img.hidden = false; }
+    $('[data-generos]').innerHTML = String(p.generos || '').split(/[,/·]+/).map(g => g.trim()).filter(Boolean).map(g => `<span>${esc(g)}</span>`).join('');
+    $('[data-redes]').innerHTML = REDES.filter(k => url(p.redes[k])).map(k =>
+      `<a href="${esc(p.redes[k])}" target="_blank" rel="noopener" aria-label="${NOMBRE[k]}" title="${NOMBRE[k]}"><i class="ico ico-${k}">${k === 'ra' ? 'RA' : ''}</i></a>`).join('');
+    if (p.bio) { $('[data-bio]').textContent = p.bio; $('[data-bio]').hidden = false; }
+    const datos = [['Fechas libres', p.fechas], ['Ciudad base', p.ciudad], ['Booking', p.correo]].filter(d => d[1]);
+    $('[data-datos]').innerHTML = datos.map(([t, v]) => `<div class="dato"><b>${t}</b><span>${esc(v)}</span></div>`).join('');
+    const acc = [];
+    if (url(p.mix)) acc.push(`<a class="btn btn--pri" href="${esc(p.mix)}" target="_blank" rel="noopener">Escuchar mi mix</a>`);
+    if (url(p.presskit)) acc.push(`<a class="btn" href="${esc(p.presskit)}" target="_blank" rel="noopener">Ver press kit</a>`);
+    if (p.correo) acc.push(`<a class="btn" href="mailto:${esc(p.correo)}?subject=${encodeURIComponent('Booking · ' + p.nombre)}">Escribir para booking</a>`);
+    $('[data-acciones]').innerHTML = acc.join('');
+    $('[data-pub]').hidden = false;
+  }).catch(() => { $('[data-vacio]').hidden = false; document.title = 'Perfil no encontrado · Your Virtual Manager'; });
+})();
+</script>
+</body>
+</html>

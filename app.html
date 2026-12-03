@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi panel · Your Virtual Manager</title>
+<meta name="description" content="Panel de Your Virtual Manager: busca lugares por rango, escribe propuestas y envíalas con tu aprobación.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="panel.css?v=11">
+<link rel="stylesheet" href="cuenta.css?v=11">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><span class="mark" aria-hidden="true"></span>Your Virtual Manager</a>
+  <nav class="tabs" aria-label="Secciones del panel" data-solo-sesion hidden>
+    <button type="button" class="tab" data-tab="buscar" aria-current="page">Buscar</button>
+    <button type="button" class="tab" data-tab="mensajes">Mensajes <span class="badge" data-n-borradores hidden></span></button>
+    <button type="button" class="tab" data-tab="perfil">Perfil</button>
+  </nav>
+  <div class="modos" data-modos data-solo-sesion hidden></div>
+  <div class="cuenta" data-solo-sesion hidden>
+    <button type="button" class="cuenta__btn" aria-expanded="false" aria-haspopup="true" data-cuenta-btn>
+      <span class="av" data-av aria-hidden="true"></span><span class="cuenta__nombre" data-cuenta-nombre></span>
+    </button>
+    <div class="cuenta__menu" data-cuenta-menu hidden>
+      <p class="cuenta__correo" data-cuenta-correo></p>
+      <a href="#" target="_blank" rel="noopener" data-publico>Ver mi perfil público</a>
+      <button type="button" data-ir="perfil">Editar mi perfil</button>
+      <button type="button" data-salir>Salir</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ACCESO -->
+  <section class="vista acceso" id="v-acceso" data-vista="acceso" hidden>
+    <div class="acceso__texto">
+      <h1>Tu mánager de booking, con tu nombre</h1>
+      <p>Entra a tu cuenta para ver los clubs de tu zona, tus mensajes y tu perfil de DJ. Cada DJ tiene su propio panel, y la app aprende de las respuestas que tú recibes.</p>
+      <ul class="acceso__puntos">
+        <li>Perfil con foto y redes, listo para mandar a los clubs</li>
+        <li>Lugares de tu rango ordenados por tu música</li>
+        <li>Nada se envía sin tu aprobación</li>
+      </ul>
+    </div>
+    <div class="panel acceso__caja">
+      <div class="segmento" role="tablist" aria-label="Entrar o crear cuenta">
+        <button type="button" role="tab" aria-selected="true" data-modo="entrar">Entrar</button>
+        <button type="button" role="tab" aria-selected="false" data-modo="registro">Crear cuenta</button>
+      </div>
+      <form class="acceso__form" data-form-entrar novalidate>
+        <label>Correo<input name="correo" type="email" autocomplete="email" inputmode="email" required></label>
+        <label>Contraseña<span class="clave"><input name="clave" type="password" autocomplete="current-password" required><button type="button" class="ver" data-ver-clave>Ver</button></span></label>
+        <button class="btn btn--pri" type="submit">Entrar</button>
+        <button type="button" class="enlace-txt" data-ir-olvide>Olvidé mi contraseña</button>
+        <p class="t-small error-form" role="alert" data-error-entrar></p>
+      </form>
+      <form class="acceso__form" data-form-olvide hidden novalidate>
+        <h2>Cambiar tu contraseña</h2>
+        <p class="t-small">Escribe el correo de tu cuenta. Te mandamos un enlace para elegir una contraseña nueva; sirve una vez y vence en una hora.</p>
+        <label>Correo<input name="correo" type="email" autocomplete="email" inputmode="email" required></label>
+        <button class="btn btn--pri" type="submit">Enviarme el enlace</button>
+        <p class="t-small" role="status" data-ok-olvide></p>
+        <p class="t-small error-form" role="alert" data-error-olvide></p>
+        <button type="button" class="enlace-txt" data-volver-entrar>Volver a entrar</button>
+      </form>
+      <form class="acceso__form" data-form-restablecer hidden novalidate>
+        <h2>Elige tu contraseña nueva</h2>
+        <label>Contraseña nueva<span class="clave"><input name="nueva" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="ver" data-ver-clave>Ver</button></span><small>Mínimo 8 caracteres. Se cerrará la sesión en tus otros aparatos.</small></label>
+        <button class="btn btn--pri" type="submit">Guardar y entrar</button>
+        <p class="t-small error-form" role="alert" data-error-restablecer></p>
+        <button type="button" class="enlace-txt" data-volver-entrar hidden>Pedir otro enlace</button>
+      </form>
+      <form class="acceso__form" data-form-registro hidden novalidate>
+        <label>Nombre artístico<input name="nombre" autocomplete="nickname" required></label>
+        <label>Ciudad<input name="ciudad" placeholder="Ciudad, país" autocomplete="address-level2" required></label>
+        <label>Géneros<input name="generos" placeholder="Techno melódico, house"></label>
+        <label>Correo<input name="correo" type="email" autocomplete="email" inputmode="email" required></label>
+        <label>Contraseña<span class="clave"><input name="clave" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="ver" data-ver-clave>Ver</button></span><small>Mínimo 8 caracteres.</small></label>
+        <button class="btn btn--pri" type="submit">Crear mi cuenta</button>
+        <p class="t-small error-form" role="alert" data-error-registro></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- BUSCAR -->
+  <section class="vista" id="v-buscar" data-vista="buscar" hidden>
+    <div class="buscar">
+      <aside class="panel controles">
+        <div class="rango">
+          <label for="km">Rango desde <b data-ciudad>tu ciudad</b></label>
+          <output for="km" data-km-out>80 km</output>
+          <input id="km" type="range" min="5" max="700" step="5" value="80">
+          <div class="escala" aria-hidden="true"><span>5 km</span><span>700 km</span></div>
+        </div>
+        <button type="button" class="btn btn--pri" data-buscar>Ver lugares en este rango</button>
+        <div class="motor" data-motor>
+          <div class="motor__cab"><b>Tu base de lugares</b><button type="button" class="btn btn--sm" data-motor-pausa>Pausar</button></div>
+          <p class="motor__tarea" aria-live="polite" data-motor-tarea>Conectando…</p>
+          <dl class="motor__num" data-motor-num></dl>
+          <p class="t-small" data-motor-fuentes></p>
+          <details class="motor__log"><summary>Lo que va encontrando y aprendiendo</summary><ul data-motor-log></ul><div data-motor-consultas></div></details>
+        </div>
+        <fieldset class="filtros">
+          <legend>Mostrar</legend>
+          <label><input type="checkbox" value="club" checked> Discotecas</label>
+          <label><input type="checkbox" value="bar" checked> Bares</label>
+          <label><input type="checkbox" value="sala" checked> Salas y eventos</label>
+          <label><input type="checkbox" value="evento" checked> Eventos (web)</label>
+          <label><input type="checkbox" value="agencia" checked> Colectivos, agencias y mánagers</label>
+          <label class="solo"><input type="checkbox" data-solo-contacto> Solo con contacto</label>
+        </fieldset>
+        <div class="ia-busca">
+          <p class="t-small">Con IA, en la web:</p>
+          <button type="button" class="btn" data-web="eventos">Buscar eventos próximos</button>
+          <button type="button" class="btn" data-web="agencias">Buscar agencias y mánagers</button>
+        </div>
+      </aside>
+      <div class="resultados">
+        <div class="mapa-caja">
+          <div class="mapa" data-mapa role="region" aria-label="Mapa con tu rango y los lugares encontrados"></div>
+          <div class="mapa-ley" aria-hidden="true"><span><i class="k-club"></i>Discotecas</span><span><i class="k-bar"></i>Bares</span><span><i class="k-sala"></i>Salas</span><span><i class="k-evento"></i>Eventos</span><span><i class="k-agencia"></i>Colectivos y agencias</span></div>
+        </div>
+        <div class="res-head">
+          <p class="conteo" aria-live="polite" data-conteo>Elige el rango y pulsa buscar.</p>
+          <div class="res-ctl">
+            <select class="orden" aria-label="Ordenar" data-orden><option value="puntaje">Mejores para ti</option><option value="km">Más cerca</option><option value="contacto">Con correo primero</option></select>
+            <input type="search" class="filtro-texto" placeholder="Filtrar por nombre, zona o música" aria-label="Filtrar por nombre, zona o música" data-filtro-texto>
+          </div>
+        </div>
+        <p class="aviso" data-aviso hidden></p>
+        <div class="elegir-fila"><button type="button" class="btn btn--sm" data-elegir-todos>Elegir todos los que tienen correo</button><span class="t-small">Marca varios lugares para mandarles el mismo mensaje.</span></div>
+        <ul class="lista" data-lista></ul>
+        <div class="barra-lote" data-barra-lote hidden>
+          <span data-n-elegidos></span>
+          <button type="button" class="btn btn--pri" data-abrir-lote>Escribir a todos</button>
+          <button type="button" class="btn" data-quitar-eleccion>Quitar selección</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENSAJES -->
+  <section class="vista" id="v-mensajes" data-vista="mensajes" hidden>
+    <div class="mensajes">
+      <aside class="panel bandeja">
+        <h2>Mensajes</h2>
+        <ul data-bandeja></ul>
+      </aside>
+      <div class="panel editor" data-editor>
+        <p class="vacio">Elige un lugar en <b>Buscar</b> y pulsa “Escribir”. El borrador aparece aquí para que lo revises.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERFIL -->
+  <section class="vista" id="v-perfil" data-vista="perfil" hidden>
+    <div class="perfil-grid">
+      <aside class="panel tarjeta-dj" aria-label="Así se ve tu perfil">
+        <div class="foto-dj">
+          <img alt="" data-foto hidden>
+          <span class="foto-dj__ini" data-iniciales aria-hidden="true"></span>
+          <label class="foto-dj__cambiar"><input type="file" accept="image/jpeg,image/png,image/webp" data-foto-input><span data-foto-txt>Subir foto</span></label>
+        </div>
+        <h2 class="tarjeta-dj__nombre" data-t-nombre></h2>
+        <p class="tarjeta-dj__meta" data-t-meta></p>
+        <p class="tarjeta-dj__bio" data-t-bio></p>
+        <div class="redes-dj" data-t-redes></div>
+        <a class="btn" href="#" target="_blank" rel="noopener" data-publico>Ver mi perfil público</a>
+        <p class="t-small">Es la página que ven los clubs. Con la app publicada, cada propuesta lleva este enlace.</p>
+      </aside>
+
+      <div class="perfil-col">
+        <form class="panel perfil" data-perfil novalidate>
+          <h2>Tu perfil de DJ</h2>
+          <p class="t-small">El asistente usa estos datos para buscar y para escribir cada propuesta. Lo que no sepas, déjalo en blanco.</p>
+          <fieldset class="grupo"><legend>Lo básico</legend>
+            <div class="campos">
+              <label>Nombre artístico<input name="nombre" required autocomplete="nickname"></label>
+              <label>Ciudad<input name="ciudad" required placeholder="Ciudad, país" autocomplete="address-level2"></label>
+              <label>Géneros<input name="generos" placeholder="Techno melódico, house"></label>
+              <label>BPM<input name="bpm" placeholder="122–126"></label>
+              <label>Rango de búsqueda (km)<input name="rango" inputmode="numeric" placeholder="80"></label>
+              <label>Correo de booking<input name="correo" type="email" autocomplete="email"></label>
+              <label class="ancho check"><input type="checkbox" name="mostrarCorreo"> Mostrar mi correo de booking en mi perfil público</label>
+              <label>Idioma de la app<select name="idioma" data-idioma-app></select></label>
+            </div>
+          </fieldset>
+          <fieldset class="grupo"><legend>Tus redes</legend>
+            <p class="t-small">Pega el enlace de tu perfil o escribe tu usuario con @.</p>
+            <div class="campos redes-campos">
+              <label><span class="red-et"><i class="ico ico-instagram"></i>Instagram</span><input name="red_instagram" placeholder="@tu_usuario"></label>
+              <label><span class="red-et"><i class="ico ico-tiktok"></i>TikTok</span><input name="red_tiktok" placeholder="@tu_usuario"></label>
+              <label><span class="red-et"><i class="ico ico-soundcloud"></i>SoundCloud</span><input name="red_soundcloud" placeholder="soundcloud.com/tu-nombre"></label>
+              <label><span class="red-et"><i class="ico ico-mixcloud"></i>Mixcloud</span><input name="red_mixcloud" placeholder="mixcloud.com/tu-nombre"></label>
+              <label><span class="red-et"><i class="ico ico-spotify"></i>Spotify</span><input name="red_spotify" placeholder="Enlace de artista o playlist"></label>
+              <label><span class="red-et"><i class="ico ico-youtube"></i>YouTube</span><input name="red_youtube" placeholder="@tu_canal"></label>
+              <label><span class="red-et"><i class="ico ico-beatport"></i>Beatport</span><input name="red_beatport" placeholder="Enlace de artista"></label>
+              <label><span class="red-et"><i class="ico ico-ra">RA</i>Resident Advisor</span><input name="red_ra" placeholder="ra.co/dj/tu-nombre"></label>
+              <label><span class="red-et"><i class="ico ico-facebook"></i>Facebook</span><input name="red_facebook" placeholder="Enlace de tu página"></label>
+              <label><span class="red-et"><i class="ico ico-web"></i>Tu web</span><input name="red_web" placeholder="tudominio.com"></label>
+            </div>
+          </fieldset>
+          <fieldset class="grupo"><legend>Material de booking</legend>
+            <div class="campos">
+              <label>Enlace a tu mix<input name="mix" placeholder="El set que quieres que escuchen"></label>
+              <label>Press kit<input name="presskit" placeholder="Enlace al PDF o carpeta"></label>
+              <label>Fechas libres<input name="fechas" placeholder="Sábado 14 y viernes 20 de diciembre"></label>
+              <label>Caché<input name="cache" placeholder="Privado: no sale en tu perfil público"></label>
+            </div>
+          </fieldset>
+          <fieldset class="grupo"><legend>Sobre ti</legend>
+            <div class="campos">
+              <label class="ancho">Bio corta<textarea name="bio" rows="3" placeholder="Dos o tres frases sobre tu música y dónde has tocado"></textarea></label>
+              <label class="ancho">Notas para el asistente<textarea name="notas" rows="2" placeholder="Privado. Ej.: no menciones el caché; prefiero clubes pequeños"></textarea></label>
+            </div>
+          </fieldset>
+          <div class="acciones"><button class="btn btn--pri" type="submit">Guardar perfil</button><span class="estado" role="status" data-perfil-estado></span></div>
+        </form>
+
+        <form class="panel correo-dj" data-form-correo novalidate>
+          <div class="fila-tit"><h2>Tu correo para enviar</h2><span class="estado" data-correo-estado>Sin conectar</span></div>
+          <p class="t-small">Las propuestas salen desde tu propio correo, así los clubs te responden directo a ti. Se usa una <b>contraseña de aplicación</b>: la creas en tu proveedor en un minuto y no es la contraseña normal de tu correo. Queda guardada cifrada y puedes desconectarla cuando quieras.</p>
+          <div class="campos">
+            <label>Proveedor<select name="proveedor" data-proveedor></select></label>
+            <label>Tu correo<input name="usuario" type="email" autocomplete="email" inputmode="email" required></label>
+            <label class="ancho">Contraseña de aplicación<span class="clave"><input name="clave" type="password" autocomplete="off" placeholder="xxxx xxxx xxxx xxxx"><button type="button" class="ver" data-ver-clave>Ver</button></span>
+              <small data-ayuda-clave></small></label>
+            <label data-solo-otro hidden>Servidor SMTP<input name="host" placeholder="smtp.tudominio.com"></label>
+            <label data-solo-otro hidden>Puerto<input name="port" inputmode="numeric" placeholder="587"></label>
+          </div>
+          <div class="acciones">
+            <button class="btn btn--pri" type="submit" data-conectar>Conectar mi correo</button>
+            <button class="btn" type="button" data-correo-prueba hidden>Enviarme una prueba</button>
+            <button class="btn" type="button" data-correo-quitar hidden>Desconectar</button>
+          </div>
+          <p class="t-small" role="status" data-correo-msg></p>
+        </form>
+
+        <details class="panel clave-caja">
+          <summary>Cambiar contraseña</summary>
+          <form class="campos" data-form-clave novalidate>
+            <label>Contraseña actual<input name="actual" type="password" autocomplete="current-password" required></label>
+            <label>Nueva contraseña<input name="nueva" type="password" autocomplete="new-password" minlength="8" required></label>
+            <div class="acciones ancho"><button class="btn" type="submit">Cambiar contraseña</button></div>
+          </form>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="lote" data-lote aria-labelledby="lote-tit">
+  <form method="dialog" class="lote__caja" data-lote-form novalidate>
+    <div class="fila-tit"><h2 id="lote-tit" data-lote-tit>Mismo mensaje para varios lugares</h2><button class="btn btn--sm" value="cerrar" formnovalidate aria-label="Cerrar">Cerrar</button></div>
+    <div data-lote-escribir>
+      <p class="t-small" data-lote-desde></p>
+      <ul class="destinos" data-destinos></ul>
+      <label>Idioma del mensaje<select data-lote-idioma></select></label>
+      <label>Asunto<input name="asunto" required></label>
+      <label>Mensaje<textarea name="cuerpo" rows="12" required></textarea></label>
+      <p class="t-small">Escribe <code>{lugar}</code> donde va el nombre de cada club y <code>{zona}</code> para su barrio o ciudad. Cada uno recibe su propio correo; nadie ve a quién más le escribiste.</p>
+      <details class="previa"><summary data-previa-tit>Vista previa</summary><div data-previa></div></details>
+      <div class="acciones">
+        <button type="button" class="btn btn--pri" data-lote-enviar>Enviar</button>
+        <button type="button" class="btn" data-lote-guardar>Guardar como borradores</button>
+      </div>
+      <p class="t-small error-form" role="alert" data-lote-error></p>
+    </div>
+    <div data-lote-progreso hidden>
+      <div class="progreso"><i data-barra></i></div>
+      <p data-progreso-txt></p>
+      <p class="t-small">Salen de a uno, con una pausa entre cada correo, para que tu cuenta no quede marcada como spam. Puedes cerrar esta ventana: el envío sigue.</p>
+      <ul class="omitidos" data-omitidos></ul>
+      <div class="acciones"><button type="button" class="btn" data-lote-parar>Detener envío</button><button type="button" class="btn" data-ver-mensajes>Ver en Mensajes</button></div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="i18n.js?v=4"></script>
+<script src="panel.js?v=11" defer></script>
+</body>
+</html>
