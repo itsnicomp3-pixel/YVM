@@ -28,7 +28,7 @@ const { enviarCorreo, correoActivo, PROVEEDORES, adivinarProveedor, cifrar, prob
 const E = await import('./lib/envios.mjs');
 const I = await import('./lib/idiomas.mjs');
 
-const URL_PUBLICA = (process.env.PUBLIC_URL || '').replace(/\/$/, ''); // p. ej. https://yourvirtualmanager.com
+const URL_PUBLICA = (process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, ''); // p. ej. https://yourvirtualmanager.com
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
 const privado = /^\/(data|lib|node_modules|\.env|\.taste-skill|server\.mjs|package)/;
@@ -56,6 +56,9 @@ async function cuerpo(req, max = 200_000) {
 
 const limpio = (v, n = 400) => String(v ?? '').trim().slice(0, n);
 const leerCookie = (req, nombre) => (req.headers.cookie || '').split(/;\s*/).map(c => c.split('=')).find(([k]) => k === nombre)?.[1] || '';
+// Detrás del proxy de Railway (o con TRUST_PROXY=1) la IP real del visitante viene en la cabecera del proxy
+const DETRAS_DE_PROXY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.TRUST_PROXY);
+const ipDe = (req) => (DETRAS_DE_PROXY && (req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '';
 const seguro = (req) => req.headers['x-forwarded-proto'] === 'https' || URL_PUBLICA.startsWith('https');
 function ponerCookie(res, req, token, maxAge) {
   res.setHeader('Set-Cookie', `yvm=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro(req) ? '; Secure' : ''}`);
@@ -142,7 +145,7 @@ const publicas = {
   // Crear cuenta: desde la web (formulario corto) o desde el panel
   'POST /api/registro': async (req, url, _uid, res) => {
     const b = await cuerpo(req);
-    const marcar = C.frenar('registro:' + (req.socket.remoteAddress || ''));
+    const marcar = C.frenar('registro:' + ipDe(req));
     const perfil = await datosPerfil(b);
     perfil.correo = limpio(b.correo, 200).toLowerCase();
     let id;
@@ -163,7 +166,7 @@ const publicas = {
   'POST /api/entrar': async (req, url, _uid, res) => {
     const b = await cuerpo(req);
     const correo = limpio(b.correo, 200).toLowerCase();
-    const marcarIp = C.frenar('ip:' + (req.socket.remoteAddress || '')), marcarCorreo = C.frenar('correo:' + correo);
+    const marcarIp = C.frenar('ip:' + ipDe(req)), marcarCorreo = C.frenar('correo:' + correo);
     let id;
     try { id = C.entrar({ correo, clave: b.clave }); } catch (e) { marcarIp(); marcarCorreo(); throw new Fallo(e.message, 401); }
     const s = C.abrirSesion(id);
@@ -176,7 +179,7 @@ const publicas = {
     const b = await cuerpo(req);
     const correo = limpio(b.correo, 200).toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) throw new Fallo('Escribe un correo válido.');
-    C.frenar('olvide:' + (req.socket.remoteAddress || ''))();
+    C.frenar('olvide:' + ipDe(req))();
     C.frenar('olvide:' + correo)();
     const t = C.pedirRestablecer(correo);
     if (t) {
@@ -197,7 +200,7 @@ const publicas = {
 
   'POST /api/restablecer': async (req, url, _uid, res) => {
     const b = await cuerpo(req);
-    const marcar = C.frenar('restablecer:' + (req.socket.remoteAddress || ''));
+    const marcar = C.frenar('restablecer:' + ipDe(req));
     let id;
     try { id = C.usarRestablecer(b.token, b.nueva); } catch (e) { marcar(); throw new Fallo(e.message); }
     const s = C.abrirSesion(id);
