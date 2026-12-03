@@ -28,10 +28,10 @@ const { enviarCorreo, correoActivo, PROVEEDORES, adivinarProveedor, cifrar, prob
 const E = await import('./lib/envios.mjs');
 const I = await import('./lib/idiomas.mjs');
 
-const URL_PUBLICA = (process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, ''); // p. ej. https://yourvirtualmanager.com
+let URL_PUBLICA = (process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, ''); // p. ej. https://yourvirtualmanager.com
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
-const privado = /^\/(data|lib|node_modules|\.env|\.taste-skill|server\.mjs|package)/;
+const privado = /^\/(data|lib|node_modules|\.git|\.nvmrc|railway\.json|\.env|\.taste-skill|server\.mjs|package)/;
 const DIR_FOTOS = join(raiz, 'data', 'fotos');
 
 class Fallo extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
@@ -58,8 +58,15 @@ const limpio = (v, n = 400) => String(v ?? '').trim().slice(0, n);
 const leerCookie = (req, nombre) => (req.headers.cookie || '').split(/;\s*/).map(c => c.split('=')).find(([k]) => k === nombre)?.[1] || '';
 // Detrás del proxy de Railway (o con TRUST_PROXY=1) la IP real del visitante viene en la cabecera del proxy
 const DETRAS_DE_PROXY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.TRUST_PROXY);
-const ipDe = (req) => (DETRAS_DE_PROXY && (req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '';
-const seguro = (req) => req.headers['x-forwarded-proto'] === 'https' || URL_PUBLICA.startsWith('https');
+// Sin PUBLIC_URL fija (túnel de Cloudflare, cuyo enlace cambia): se toma de la primera visita por https
+const FIJA = !!URL_PUBLICA;
+// Una visita por un túnel (Cloudflare, localhost.run): dominio público, no localhost ni una IP. Los túneles sirven por https.
+const porTunel = (req) => DETRAS_DE_PROXY && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(String(req.headers.host || '')) && !/^(localhost|\d+\.\d+\.\d+\.\d+)/.test(req.headers.host);
+const recordarDireccion = (req) => {
+  if (!FIJA && porTunel(req)) URL_PUBLICA = 'https://' + req.headers.host;
+};
+const ipDe = (req) => (DETRAS_DE_PROXY && (req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '';
+const seguro = (req) => req.headers['x-forwarded-proto'] === 'https' || porTunel(req) || URL_PUBLICA.startsWith('https');
 function ponerCookie(res, req, token, maxAge) {
   res.setHeader('Set-Cookie', `yvm=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro(req) ? '; Secure' : ''}`);
 }
@@ -453,6 +460,7 @@ async function servirArchivo(res, file, cache = 'no-store') {
 
 const port = +process.env.PORT || 4420;
 createServer(async (req, res) => {
+  recordarDireccion(req);
   const url = new URL(req.url, `http://${req.headers.host}`);
   const json = (status, data) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 

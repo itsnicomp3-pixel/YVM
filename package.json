@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Asistente virtual de booking para DJs: busca lugares por rango, escribe propuestas y las envía con tu aprobación.",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "tunel": "cloudflared tunnel --no-autoupdate --url http://localhost:4420"
   },
   "engines": {
     "node": ">=22.13"
