@@ -46,7 +46,8 @@
     const c = document.createElementNS(NS, 'circle');
     c.setAttribute('r', '8'); c.setAttribute('class', 'k-' + l.t);
     const tx = document.createElementNS(NS, 'text');
-    tx.textContent = l.z; tx.setAttribute('dx', '12'); tx.setAttribute('dy', '4');
+    tx.textContent = l.z; tx.setAttribute('dy', '7');
+    g.style.transform = 'translate(300px, 300px)';
     g.append(c, tx); dots.append(g);
     return { l, g, c, tx };
   });
@@ -64,8 +65,12 @@
       e.g.classList.toggle('is-out', !inside);
       if (!inside) continue;
       const [x, y] = pos(e.l.km, e.l.a, range);
-      e.c.setAttribute('cx', x.toFixed(1)); e.c.setAttribute('cy', y.toFixed(1));
-      e.tx.setAttribute('x', x.toFixed(1)); e.tx.setAttribute('y', y.toFixed(1));
+      // el punto se desliza a su sitio (transform con transición en app.css)
+      e.g.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      // la etiqueta va del lado que tiene espacio, para que no se corte en el borde del mapa
+      const izq = x > 380;
+      e.tx.setAttribute('text-anchor', izq ? 'end' : 'start');
+      e.tx.setAttribute('x', izq ? '-16' : '16');
       // una etiqueta por zona y solo si no pisa otra ya escrita
       const libre = !zonas.has(e.l.z) && puestos.every(([px, py]) => Math.abs(px - x) > 190 || Math.abs(py - y) > 34);
       e.tx.style.display = libre ? '' : 'none';

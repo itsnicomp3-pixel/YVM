@@ -170,3 +170,63 @@ main { padding: 24px; max-width: 1440px; margin: 0 auto; }
   .mapa-ley { position: static; max-width: none; border-radius: 0; }
   .lugar-der { grid-column: 2; justify-items: start; grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }
 }
+
+/* ---------- rastreo: radar mientras se buscan lugares (2026-12-03) ---------- */
+.rastreo { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  padding: 14px 18px; border-radius: var(--r); overflow: hidden;
+  background: linear-gradient(100deg, rgb(90 185 252 / .10), rgb(90 185 252 / .03) 60%), var(--surface-2); border: 1px solid rgb(90 185 252 / .28);
+  animation: rastreo-entra .45s cubic-bezier(.2, .8, .2, 1) both; }
+.rastreo[hidden] { display: none; }
+.rastreo.sale { animation: rastreo-sale .45s ease both; }
+@keyframes rastreo-entra { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rastreo-sale { to { opacity: 0; transform: translateY(-6px); } }
+
+.rastreo__radar { position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle, rgb(90 185 252 / .16), rgb(10 13 20 / .6) 70%); border: 1px solid rgb(90 185 252 / .35); }
+.rastreo__radar i { position: absolute; display: block; }
+.rastreo__aro { inset: 22%; border-radius: 50%; border: 1px solid rgb(90 185 252 / .22); }
+.rastreo__aro--2 { inset: 40%; }
+.rastreo__barrido { inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgb(90 185 252 / .55), rgb(90 185 252 / .12) 50deg, transparent 90deg);
+  animation: gira 2.2s linear infinite; }
+.rastreo__centro { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.rastreo__blip { left: var(--x); top: var(--y); width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ok);
+  opacity: 0; animation: blip 2.2s ease-out var(--d) infinite; }
+@keyframes blip { 0% { opacity: 0; transform: scale(.4); } 8% { opacity: 1; transform: scale(1.4); } 60% { opacity: .5; transform: scale(1); } 100% { opacity: 0; } }
+
+.rastreo__txt { min-width: 0; display: grid; gap: 2px; }
+.rastreo__estado { margin: 0; font-weight: 500; font-size: 15px; }
+.rastreo__tarea { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.rastreo__datos { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 20px; margin: 0; }
+.rastreo__datos div { display: grid; gap: 2px; justify-items: end; }
+.rastreo__datos dt { font: 500 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.rastreo__datos dd { margin: 0; font: 500 22px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink, #f1f4f8); min-width: 3ch; text-align: right; }
+.rastreo__datos dd.sube { animation: sube .6s ease; }
+@keyframes sube { 30% { color: var(--ok); transform: translateY(-3px); } }
+.rastreo__barra { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; }
+.rastreo__barra::before { content: ""; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: barre 1.6s ease-in-out infinite; }
+@keyframes barre { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* terminado: el radar se detiene en verde y la barra se apaga */
+.rastreo.listo { border-color: rgb(143 227 184 / .35); background: linear-gradient(100deg, rgb(143 227 184 / .10), transparent 60%), var(--surface-2); }
+.rastreo.listo .rastreo__barrido, .rastreo.listo .rastreo__blip, .rastreo.listo .rastreo__barra { animation: none; opacity: 0; }
+.rastreo.listo .rastreo__centro { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+
+@media (max-width: 639px) {
+  .rastreo { grid-template-columns: 48px minmax(0, 1fr); gap: 10px 12px; padding: 12px 14px; }
+  .rastreo__radar { width: 48px; height: 48px; }
+  .rastreo__datos { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
+  .rastreo__datos div { justify-items: start; }
+  .rastreo__datos dd { text-align: left; font-size: 20px; }
+}
+
+/* tarjetas que acaban de llegar */
+.lugar.aparece { animation: aparece .5s cubic-bezier(.2, .8, .2, 1) var(--retraso, 0ms) both; }
+@keyframes aparece { from { opacity: 0; transform: translateY(10px); box-shadow: 0 0 0 1px rgb(143 227 184 / .5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rastreo, .rastreo.sale, .lugar.aparece { animation-duration: .01s; }
+  .rastreo__barrido, .rastreo__blip, .rastreo__barra::before { animation: none; }
+  .rastreo__barrido { opacity: .6; }
+}

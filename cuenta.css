@@ -150,3 +150,6 @@
 .otra-idioma select { height: 44px; width: auto; }
 :lang(en) .redes-dj:empty::before { content: "Connect your socials in the form."; }
 :lang(pt) .redes-dj:empty::before { content: "Conecte suas redes no formulário."; }
+
+/* el texto de la contraseña no pasa por debajo del botón Ver */
+:has(> button.ver) > input { padding-right: 64px; }

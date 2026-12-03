@@ -181,11 +181,17 @@
     'Este perfil no existe': ['This profile doesn’t exist', 'Este perfil não existe'], 'Revisa el enlace o pídele al DJ que te lo mande otra vez.': ['Check the link or ask the DJ to send it again.', 'Confira o link ou peça ao DJ para mandar de novo.'],
     'Perfil no encontrado · Your Virtual Manager': ['Profile not found · Your Virtual Manager', 'Perfil não encontrado · Your Virtual Manager'],
     'Entrar · Your Virtual Manager': ['Log in · Your Virtual Manager', 'Entrar · Your Virtual Manager'], 'Mi panel · Your Virtual Manager': ['My panel · Your Virtual Manager', 'Meu painel · Your Virtual Manager'],
+      // rastreo del buscador
+    'Rastreando lugares en tu rango…': ['Scanning venues in your range…', 'Rastreando lugares no seu raio…'],
+    'Trayendo los lugares de tu base…': ['Loading venues from your database…', 'Trazendo os lugares da sua base…'],
+    'Encontrados': ['Found', 'Encontrados'], 'Nuevos': ['New', 'Novos'], 'Tiempo': ['Time', 'Tempo'],
   };
 
   // Textos con números o nombres: [patrón, inglés, portugués]. Cada traducción puede ser texto con $1 o una función.
   const tr = (s) => t(s); // para traducir partes
   const P = [
+    [/^Listo: (\d+) lugares en (\d+:\d\d) · (\d+) nuevos$/, 'Done: $1 venues in $2 · $3 new', 'Pronto: $1 lugares em $2 · $3 novos'],
+    [/^Listo: (\d+) lugares en (\d+:\d\d)$/, 'Done: $1 venues in $2', 'Pronto: $1 lugares em $2'],
     [/^(\d+) lugares$/, '$1 venues', '$1 lugares'],
     [/^ ?a (\d+) km o menos de (.+?) · (\d+) con correo(?: · (\d+) ocultos por filtros)?$/,
       (m) => `within ${m[1]} km of ${m[2]} · ${m[3]} with email${m[4] ? ` · ${m[4]} hidden by filters` : ''}`,

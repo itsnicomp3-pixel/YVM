@@ -176,3 +176,33 @@
 .rd-dot text { font-size: 22px; }
 .rd-dot circle { r: 10px; }
 .mail__btn--ghost { background: transparent; color: #2a303a; border: 1px solid rgb(0 0 0 / .15); }
+
+/* ---- orden y fluidez (2026-12-03): nada se aplasta ni se pisa ---- */
+/* tablet y celular: el buscador de muestra crece con su contenido en vez de encogerse a la altura de la pantalla */
+@media (max-width: 1023px) {
+  main > section#radar { height: auto; min-height: 100svh; }
+  main > section#radar > .wrap { height: auto; }
+  #radar .app.ui.fill { flex: none; }
+  #radar .app__pane--list { overflow: visible; }
+  #radar .app__pane--open { height: auto; aspect-ratio: auto; }
+  #radar .rd-map { width: min(100%, 380px); height: auto; max-height: none; }
+}
+@media (max-width: 639px) { #radar .rd-map { width: min(100%, 300px); } #radar .app__pane--open { height: auto; } }
+/* los puntos del mapa se deslizan al mover el rango y aparecen con un pequeño crecimiento */
+.rd-dot { transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; will-change: transform; }
+.rd-dot.is-out { opacity: 0; pointer-events: none; }
+.rd-dot circle { transition: r .3s ease; }
+.rd-dot text { paint-order: stroke; stroke: #0f141e; stroke-width: 6px; stroke-linejoin: round; }
+.rd-range { transition: r .3s ease; }
+@media (prefers-reduced-motion: reduce) { .rd-dot { transition: opacity .2s linear; } }
+/* pantallas bajas de computador: el buscador conserva una altura cómoda y la sección crece */
+@media (min-width: 1024px) and (max-height: 860px) {
+  main > section#radar { height: auto; min-height: 100svh; }
+  main > section#radar > .wrap { height: auto; }
+  #radar .app.ui.fill { flex: none; height: 600px; }
+}
+/* pestañas del correo de muestra: solo las que caben enteras */
+@media (max-width: 1439px) { .mail__tabs span:nth-child(n+3) { display: none; } }
+@media (max-width: 1023px) { .mail__tabs span:nth-child(n+2):not(.is-on) { display: none; } }
+/* portada: la tarjeta flotante solo cuando hay espacio a un lado de la ventana; en pantallas menores taparía la lista */
+@media (max-width: 1279px) { .hero__art .ly-piece--note { display: none; } }

@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="panel.css?v=11">
-<link rel="stylesheet" href="cuenta.css?v=11">
+<link rel="stylesheet" href="panel.css?v=12">
+<link rel="stylesheet" href="cuenta.css?v=12">
 </head>
 <body>
 <header class="top">
@@ -126,6 +126,26 @@
         <div class="mapa-caja">
           <div class="mapa" data-mapa role="region" aria-label="Mapa con tu rango y los lugares encontrados"></div>
           <div class="mapa-ley" aria-hidden="true"><span><i class="k-club"></i>Discotecas</span><span><i class="k-bar"></i>Bares</span><span><i class="k-sala"></i>Salas</span><span><i class="k-evento"></i>Eventos</span><span><i class="k-agencia"></i>Colectivos y agencias</span></div>
+        </div>
+        <div class="rastreo" data-rastreo hidden>
+          <div class="rastreo__radar" aria-hidden="true">
+            <i class="rastreo__aro"></i><i class="rastreo__aro rastreo__aro--2"></i>
+            <i class="rastreo__barrido"></i>
+            <i class="rastreo__blip" style="--x: 64%; --y: 30%; --d: .2s"></i>
+            <i class="rastreo__blip" style="--x: 28%; --y: 62%; --d: 1.1s"></i>
+            <i class="rastreo__blip" style="--x: 70%; --y: 72%; --d: 1.9s"></i>
+            <i class="rastreo__centro"></i>
+          </div>
+          <div class="rastreo__txt">
+            <p class="rastreo__estado" aria-live="polite" data-rastreo-estado>Rastreando lugares en tu rango…</p>
+            <p class="rastreo__tarea" data-rastreo-tarea></p>
+          </div>
+          <dl class="rastreo__datos">
+            <div><dt>Encontrados</dt><dd data-rastreo-n>0</dd></div>
+            <div><dt>Nuevos</dt><dd data-rastreo-nuevos>+0</dd></div>
+            <div><dt>Tiempo</dt><dd data-rastreo-t>0:00</dd></div>
+          </dl>
+          <i class="rastreo__barra" aria-hidden="true"></i>
         </div>
         <div class="res-head">
           <p class="conteo" aria-live="polite" data-conteo>Elige el rango y pulsa buscar.</p>
@@ -285,7 +305,7 @@
 
 <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-<script src="i18n.js?v=4"></script>
-<script src="panel.js?v=11" defer></script>
+<script src="i18n.js?v=5"></script>
+<script src="panel.js?v=12" defer></script>
 </body>
 </html>

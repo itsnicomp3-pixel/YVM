@@ -267,16 +267,80 @@
   async function buscar(btn = $('[data-buscar]'), silencioso = false) {
     if (!S.perfil) return ir('perfil');
     const n = ++pedidoActual;
+    if (!silencioso) rastreo.empezar(true);
     const correr = async () => {
       const r = await api('/api/lugares?km=' + $('#km').value);
       if (n !== pedidoActual) return;
       S.lugares = r.lugares; S.centro = r.centro;
+      if (!silencioso) rastreo.pedido = false;
       pintarMotor(r.motor);
       pintar();
     };
     if (silencioso) return correr().catch(() => {});
-    await conCarga(btn, correr);
+    try { await conCarga(btn, correr); } finally { if (n === pedidoActual) { rastreo.pedido = false; rastreo.revisar(); } }
   }
+
+  // ---------- rastreo: mientras se buscan lugares, un radar con cuántos van y cuánto tiempo lleva
+  const rastreo = (() => {
+    const caja = $('[data-rastreo]');
+    const R = { activo: false, pedido: false, t0: 0, base: 0, mostrado: 0, reloj: null, cierre: null };
+    const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const tick = () => { $('[data-rastreo-t]').textContent = mmss(Date.now() - R.t0); };
+    // el número sube contando, no salta
+    function contar(hasta) {
+      const dd = $('[data-rastreo-n]'), desde = R.mostrado, t0 = performance.now();
+      if (hasta === desde) { dd.textContent = hasta; return; }
+      if (hasta > desde) { dd.classList.toggle('sube', false); void dd.offsetWidth; dd.classList.toggle('sube', true); }
+      R.mostrado = hasta;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dd.textContent = hasta; return; }
+      const paso = (t) => {
+        if (R.mostrado !== hasta) return;
+        const k = Math.min(1, (t - t0) / 700);
+        dd.textContent = Math.round(desde + (hasta - desde) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    }
+    function actualizar() {
+      if (!R.activo) return;
+      const n = S.lugares.length;
+      contar(n);
+      $('[data-rastreo-nuevos]').textContent = '+' + Math.max(0, n - R.base);
+      const m = S.motor;
+      $('[data-rastreo-tarea]').textContent = R.pedido ? 'Trayendo los lugares de tu base…' : (m && m.activo && m.trabajando ? (m.tarea || '') : '');
+    }
+    function empezar(pedido = false) {
+      if (pedido) R.pedido = true;
+      clearTimeout(R.cierre);
+      if (R.activo) { caja.classList.toggle('listo', false); actualizar(); return; }
+      Object.assign(R, { activo: true, t0: Date.now(), base: S.lugares.length, mostrado: S.lugares.length });
+      $('[data-rastreo-n]').textContent = R.mostrado;
+      $('[data-rastreo-estado]').textContent = 'Rastreando lugares en tu rango…';
+      caja.classList.toggle('listo', false); caja.classList.toggle('sale', false); caja.hidden = false;
+      tick(); R.reloj = setInterval(tick, 1000);
+      actualizar();
+    }
+    function terminar() {
+      if (!R.activo) return;
+      R.activo = false; clearInterval(R.reloj); tick();
+      const n = S.lugares.length, nuevos = Math.max(0, n - R.base);
+      contar(n);
+      $('[data-rastreo-tarea]').textContent = '';
+      $('[data-rastreo-estado]').textContent = `Listo: ${n} lugares en ${mmss(Date.now() - R.t0)}` + (nuevos ? ` · ${nuevos} nuevos` : '');
+      caja.classList.toggle('listo', true);
+      R.cierre = setTimeout(() => {
+        caja.classList.toggle('sale', true);
+        setTimeout(() => { if (!R.activo) caja.hidden = true; caja.classList.toggle('sale', false); }, 450);
+      }, 5000);
+    }
+    // ¿sigue buscando? el motor trabajando o un pedido del DJ en camino
+    function revisar() {
+      const m = S.motor, ocupado = R.pedido || (m && m.activo && m.trabajando);
+      if (ocupado) empezar(); else terminar();
+      actualizar();
+    }
+    return { empezar, revisar, actualizar, get activo() { return R.activo; }, get pedido() { return R.pedido; }, set pedido(v) { R.pedido = v; } };
+  })();
 
   // ---------- el motor que llena la base
   let firma = '';
@@ -300,14 +364,17 @@
     const nueva = `${b.lugares}|${b.conContacto}|${b.conCorreo}|${b.rastreados}`;
     if (firma && nueva !== firma && !$('#v-buscar').hidden) buscar(null, true);
     firma = nueva;
+    rastreo.revisar();
   }
   let vigilando = false;
   function vigilarMotor() {
     if (vigilando) return; vigilando = true;
-    setInterval(async () => {
-      if (document.hidden || $('#v-buscar').hidden) return;
-      try { pintarMotor(await api('/api/motor')); } catch {}
-    }, 5000);
+    // cada 5 s; cada 2 s mientras rastrea, para que el conteo se vea avanzar
+    const vuelta = async () => {
+      if (!document.hidden && !$('#v-buscar').hidden) { try { pintarMotor(await api('/api/motor')); } catch {} }
+      setTimeout(vuelta, rastreo.activo ? 2000 : 5000);
+    };
+    setTimeout(vuelta, 2000);
   }
   $('[data-motor-pausa]').addEventListener('click', (e) => conCarga(e.currentTarget, async () => pintarMotor(await api('/api/motor', { activo: !S.motor?.activo }))));
   $('[data-orden]').addEventListener('change', pintar);
@@ -329,6 +396,7 @@
     contacto: (a, b) => (!!b.contacto?.email - !!a.contacto?.email) || b.puntaje - a.puntaje,
   };
 
+  const vistos = new Set();
   function pintar() {
     const lista = filtrados();
     const km = +$('#km').value;
@@ -341,6 +409,14 @@
     av.hidden = !(total && !conMail);
     av.textContent = 'Todavía ninguno tiene correo. El buscador está leyendo sus webs; mientras, escríbeles por WhatsApp o Instagram.';
     $('[data-lista]').innerHTML = lista.map(tarjeta).join('');
+    // las que no estaban antes entran suaves (no en la primera carga, para no animar toda la lista)
+    let k = 0;
+    $$('[data-lista] > .lugar').forEach(li => {
+      const id = li.dataset.id;
+      if (vistos.size && !vistos.has(id) && k < 12) { li.classList.add('aparece'); li.style.setProperty('--retraso', (k++ * 60) + 'ms'); }
+      vistos.add(id);
+    });
+    rastreo.actualizar();
     const conCorreo = lista.filter(l => l.contacto?.email && !['enviado', 'respondio', 'fecha', 'no'].includes(l.estado));
     $('[data-elegir-todos]').textContent = `Elegir todos los que tienen correo (${conCorreo.length})`;
     $('[data-elegir-todos]').disabled = !conCorreo.length;
